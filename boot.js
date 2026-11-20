@@ -26,7 +26,7 @@
 
     // Bump on ANY change to a local .js or .css file. This is the only version
     // number in the project — CLAUDE.md's per-file ?v=N rule is retired.
-    const ASSET_V = '106';
+    const ASSET_V = '107';
     window.ASSET_V = ASSET_V;
 
     // Order matters: storage and the curriculum registry come first so the node
@@ -104,6 +104,10 @@
         {
             file: 'turret.js',
             tabs: [['turret', 'Turret']],
+        },
+        {
+            file: 'operations.js',
+            tabs: [['operations', 'Operations']],
         },
     ];
 

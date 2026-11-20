@@ -1,6 +1,6 @@
 # Activity modes
 
-Detail for the twenty-two bespoke activity modes. These are the **practice**
+Detail for the twenty-three bespoke activity modes. These are the **practice**
 half of the app; the assessment half is documented in `docs/learn.md`.
 
 Split out of CLAUDE.md, which had grown past the point where anyone would read
@@ -49,3 +49,39 @@ The nickel uses `File:2026-nickel-transparent-512.png` — a background-removed 
 ### Money: Shopping mode
 
 A **fixed catalogue** (`MN_SHOP_CATALOG`), not a live storefront. A static page cannot query a retailer: cross-origin requests are blocked, and Amazon's Product Advertising API needs server-side credential signing that would leak in a public page. So prices live in the catalogue and only the **photos** are fetched, hot-linked from Wikimedia Commons; the search term filters the catalogue. Photos are CC-licensed, so each item carries `by`/`lic` and renders a credit in its tile `title` — keep that if you edit the catalogue. The grid is built on first entry to the mode (not in `mnInit`) so visitors who never open Shopping don't fetch ~10 external images; `MN_IMG_FALLBACK` hides a tile's image if a hot-linked URL ever rots.
+
+### Operations
+
+`operations.js` (prefix `wp`, tab `operations`, lazy). A one-line story is read
+aloud (speechSynthesis, en-GB preferred) while a scene acts it out, then the
+child picks which of `a + b`, `a − b`, `a × b`, `a ÷ b` the story was. The
+answer is spoken by name whether the pick was right or wrong.
+
+| Op | Story | Scene |
+|---|---|---|
+| + | *Maya has 4 apples. Sam gives her 3 more.* | Maya beside a clear tub with 4; Sam walks in with 3 stacked overhead and pours them in. |
+| − | *Maya has 7 apples. Sam takes away 3.* | Sam reaches into the tub, lifts the top 3 overhead, turns and walks off; the rest settle. |
+| × | *3 friends each have 4 apples.* | Three people hold stacks of 4 overhead and close up until the stacks form a 3 × 4 grid. |
+| ÷ | *3 friends share 12 apples.* | 12 in a ring; three friends reach in and pull away a wedge of 4 each. |
+
+Numbers: + up to 6 + 4, − up to 10 − 5, × 2–4 people of 2–5, ÷ 2–4 friends of
+2–4 each. The `+ − × ÷` toggles choose which stories appear (one stays on);
+a shuffle bag keeps them balanced.
+
+Three registries make the look swappable, chosen in the **Look** panel and
+kept in `nq.ops.look`:
+
+- `STYLES` — Bean, Stick, Robot, Critter. Each draws on the shared rig
+  (`wpRig`): flat via `draw2D(ctx, joints, info)`, 3D via `build3D` returning
+  a kit that the shared `pose3D` moves.
+- `THINGS` — apples, oranges, cookies, balls, cupcakes, strawberries, donuts.
+  `draw2D(ctx, r)` and `build3D(THREE)`; `upright` things don't roll.
+- Views — **Flat** (canvas 2D, oblique projection: ground at the scene's pitch,
+  heights at most 0.3 of it, so people stay upright in the top-down division
+  scene) and **3D** (three.js r128, one WebGL context for the page's life).
+
+Scenes are authored once in world units by `SCENES[op]`, whose `direct(t, t0)`
+poses everything from `t` (not accumulated) and fires beats with `at(T)`. The
+tub pile runs a small position-based circle solver at 120 Hz. `__WP.play(op)`
+and `__WP.seek(t)` let a test look at any beat without waiting for it.
+

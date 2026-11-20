@@ -377,7 +377,7 @@
         fractions: 'maths', money: 'maths', visualizer: 'maths', 'place-value': 'maths',
         worksheets: 'maths',
         'geo-proofs': 'maths', polygons: 'maths', patterns: 'maths', clocks: 'maths',
-        decimals: 'maths', mazes: 'maths', turret: 'maths',
+        decimals: 'maths', mazes: 'maths', turret: 'maths', operations: 'maths',
         sorting: 'english', 'la-vocab': 'english', 'la-cap': 'english', 'la-punct': 'english',
         'la-subj': 'english', 'la-diag': 'english', sounds: 'english',
         ciphers: 'tools', sudoku: 'tools',

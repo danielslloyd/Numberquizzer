@@ -8,7 +8,7 @@ work-streams avoid conflicts *depends* on classic scripts sharing one global sco
 
 Two halves:
 
-- **Practice** — twenty-two bespoke activity modes. Detail in `docs/modes.md`.
+- **Practice** — twenty-three bespoke activity modes. Detail in `docs/modes.md`.
 - **Learn** — a curated proficiency graph, a generic assessment runner, and a
   mastery model. Detail in `docs/learn.md`.
 
@@ -40,6 +40,7 @@ clocks.js + .css              lazily loaded plug-in (read/set/elapsed time)
 decimals.js + .css            lazily loaded plug-in (hundredths grid, compare, round)
 mazes.js + .css               lazily loaded plug-in (number mazes, square/hex, play + PDF)
 turret.js + .css              lazily loaded plug-in (3D turret shooter, tablet-budget three.js)
+operations.js + .css          lazily loaded plug-in (word problem → which operation; flat or 3D scenes)
 models/                       Kenney Space Kit fighter OBJs (CC0) the turret fetches
 textures/                     the turret's window-grime alpha PNG
 tools/                        manually-run validators; never a build gate
@@ -136,7 +137,7 @@ each plug-in's `injectTab` skips a button that already exists.
 
 ## Prefix table
 
-Every module namespaces its globals. Taken: `ws tg tt fr mn pv pg py vs np viz la gp sb ck dc mz tr`
+Every module namespaces its globals. Taken: `ws tg tt fr mn pv pg py vs np viz la gp sb ck dc mz tr wp`
 (activities), `cur ir lb pr st idr gen` (Learn), and `sp` (the shared
 recogniser) and `au` (on-device audio analysis). Pick a free one.
 
@@ -322,6 +323,26 @@ migration copies rather than moves and nothing is ever deleted.
   `ttFact_*` — its own store is `nq.turret.*`.
 - **One recogniser claim per question**, released on answer and whenever the
   loop stops. A final result naming another number is a miss; an interim is not.
+
+### Operations
+- **Exactly one option is right.** The four options are one pair under
+  + − × ÷, and `wpMake` throws a pair away if a wrong option evaluates to the
+  story's result (2 + 2 vs 2 × 2, 4 − 2 vs 4 ÷ 2).
+- **The scene shows the story's numbers.** Things are never sampled for
+  display, and the tub's physical walls run up forever, so the solver can
+  rearrange a pile but never lose from it.
+- **Nothing parts before it is grabbed.** Division's ring is evenly spaced
+  until the friends take hold; a ring already in groups announces the answer.
+- **Corrections may settle a thing, never throw it.** The solver takes
+  velocity from how far a thing moved, so a deep overlap would become a
+  launch; correction velocity is capped.
+- **Styles and things only draw.** A style is handed `wpRig`'s joints and
+  must fit 1.0 wide × 2.2 tall (multiplication closes people up to 1.15
+  apart); a thing must fit a radius-0.5 circle, which is all physics sees.
+  Each has a `draw2D` and a `build3D`; the scene director never changes for
+  a new one.
+- The options stay on screen but locked until the scene ends. Watch-again
+  never re-locks them. Their order is fixed (+ − × ÷).
 
 ### Sounds
 - The sandbox writes the same `voice.v1` anchors the Learn runner reads, so a
