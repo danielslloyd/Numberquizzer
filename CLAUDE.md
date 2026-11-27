@@ -381,7 +381,7 @@ None is a build gate. Run them before pushing anything that touches Learn.
 Branch: `main`. Work on a short-lived branch and merge back, or commit straight
 to `main` for small changes. **Do not push to `main` without explicit permission.**
 
-If push is rejected: `git pull origin main --rebase && git push origin main`.
+If push is rejected: `git pull origin master --rebase && git push origin master`.
 
 ## Where the rest lives
 
