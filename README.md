@@ -1,16 +1,18 @@
 # Numberquizzer
 
-Elementary maths and English, drilled and assessed. A static single-page app —
+Elementary maths, drilled and assessed. A static single-page app —
 no build step, no dependencies, no framework, no server.
 
 Two halves:
 
-- **Learn** — 201 curated proficiencies arranged as per-strand ladders, with a
+- **Learn** — 113 curated proficiencies arranged as per-strand ladders, with a
   generic assessment runner, a mastery model, and spaced review. All of them
   generate questions.
 - **Play** — eighteen hand-built activity modes, from speech-driven flash cards
   to a Byrne-style Euclid proof builder. These are the practice half, and they
   feed the same mastery record.
+
+English lives in [Wordquizzer](https://github.com/danielslloyd/wordquizzer).
 
 ## How Learn is organised
 
@@ -26,10 +28,8 @@ The proficiency list was built by aggregating several standards frameworks,
 de-duplicating them, and then curating hard — it is not a standards document and
 does not aim at coverage. `curriculum/PROFICIENCIES.md` records what is on the
 list and why, including where the weighting deliberately departs from how
-standards documents weight things: fractions take about a quarter of the maths
-list, morphology outweighs vocabulary, phonemic awareness is capped at seven
-rungs, and writing and speaking get nothing at all because they are not
-machine-scorable.
+standards documents weight things: fractions take about a quarter of the
+list.
 
 ### What "proficient" means
 

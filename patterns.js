@@ -1,8 +1,7 @@
 /* ============================================================================
  * patterns.js — the Patterns tab: number sequences, three tiers.
  *
- * Self-contained plug-in, same shape as language-arts.js / polygons.js /
- * sounds.js: one IIFE that injects its own stylesheet, screen and tab,
+ * Self-contained plug-in, same shape as polygons.js / clocks.js: one IIFE that injects its own stylesheet, screen and tab,
  * registers into the global TAB_ENTRY / SCREEN_TAB, and touches no other file.
  * Prefix `np`.
  *

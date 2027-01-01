@@ -22,8 +22,7 @@ const state = {
     isListening: false,
     speechSupported: false,
     quizActive: false,
-    wsDifficulty:    'letters_easy',
-    wsType:          'letters',
+    wsDifficulty:    'easy',
     wsWords:         [],
     wsStartTime:     null,
     wsTimerInterval: null,
@@ -57,87 +56,6 @@ function loadBestTime(ops, max) {
 function saveBestTime(seconds) {
     localStorage.setItem(getBestTimeKey(state.operations, state.maxNumber), seconds.toString());
 }
-
-// ============================================
-// WORD SORT DATA
-// ============================================
-
-const WS_WORDS_BASIC = [
-    'acorn','angel','apple','arrow',
-    'badge','beach','beast','bench','bird','black','bloom','brave','brush','burst',
-    'cabin','candy','chart','chest','child','cloak','cloud','coast','coral','crash','creek','crisp',
-    'daisy','dance',
-    'flock','flute','frost',
-    'globe','goose','grace','groan','grove','growl',
-    'hedge','herbs','hover',
-    'jewel','juice',
-    'label','lance','laugh','layer','leash','light','linen',
-    'march','mayor','mercy','model','money','month','mouse','mouth','muddy',
-    'nerve','night','noble','nurse',
-    'ocean','olive',
-    'paint','panic','paper','patch','peace','peach','pearl','penny','phone','photo',
-    'quest','quick','quiet',
-    'ranch','range','raven','reach','realm','rebel',
-    'sauce','scout','serve','shade','shake','shape','shark','shell','shift','shore',
-    'teach','teeth','theme','thick','thorn','throw','tiger','title','torch','trout',
-    'vapor','vault','verse',
-    'watch','water','wedge','whale','wheel','witch',
-];
-
-const WS_WORDS_INTERMEDIATE = [
-    'abandon','acclaim','achieve','advance','attract',
-    'balance','blanket','blossom','bounty','branch',
-    'cabinet','captain','carbon','castle','circuit','climate','cluster','commit',
-    'compare','compete','complex','concern','confuse','control','council','create',
-    'damage','danger','debate','define','design','divide','dragon',
-    'effect','effort','employ','engage','entire','escape','evolve','extend',
-    'factor','famine','feature','filter','forbid','forest','fossil','frozen',
-    'gather','gentle','global','govern','gravel','grieve','growth',
-    'handle','happen','harbor','harvest','hidden','hollow','hunger','hurdle',
-    'ignore','impact','import','inform','injure','insect','invent','island',
-    'jungle','justify','kernel','kingdom',
-    'launch','leader','lessen','liquid','locate','logical','lonely',
-    'manage','market','mature','meadow','mention','method','mirror','mobile',
-    'modest','monster','motion','muscle',
-    'nation','nature','needle','notice',
-    'object','option','origin','output',
-    'palace','parent','parrot','pattern','planet','plastic','pocket','possess',
-    'powder','problem','profit','proper',
-    'random','reason','refuse','region','release','remote','repair','result',
-    'reveal','reward','riddle','rotate',
-    'sample','select','series','settle','shadow','signal','simple','sketch',
-    'social','soldier','special','sphere','stable','statue','strict','student',
-    'symbol','talent','target','temple','theory','timber','tissue','travel',
-    'trophy','tunnel','unique','valley','vanish','vessel','village','vision',
-    'volume','voyage','wander','wealth','weapon','welcome','wisdom','wonder',
-];
-
-const WS_WORDS_ADVANCED = [
-    // SPR — spread/spree need 5th; sprig/spring need 5th
-    ['spray',  'spread', 'spree',   'sprig',   'spring',  'sprout'],
-    // STR — all share "stra" except streak; within "stra" every 5th letter differs
-    ['strain', 'strand', 'strap',   'straw',   'stray',   'streak'],
-    // SCR — scram/scrap need 5th; scrape/scratch need 5th
-    ['scram',  'scrap',  'scrape',  'scratch', 'scrawl',  'screen'],
-    // TRA — trail/train share "trai", need 5th letter (l vs n)
-    ['track',  'trade',  'trail',   'train',   'tramp',   'trash'],
-    // FLA — flash/flask share "flas", need 5th letter (h vs k)
-    ['flame',  'flank',  'flare',   'flash',   'flask',   'flat'],
-    // BRE — breach/bread/break/breath all share "brea", nearly every pair needs 5th
-    ['breach', 'bread',  'break',   'breath',  'breed',   'breeze'],
-    // CLA — clam is prefix of clamp; clash/clasp share "clas", need 5th (h vs p)
-    ['clam',   'clamp',  'clank',   'clap',    'clash',   'clasp'],
-    // GRO — 4th letter distinct throughout (a,o,p,s,v,w), forces 4th-letter work
-    ['groan',  'groom',  'grope',   'gross',   'grove',   'growl'],
-    // CRA — crash/crass share "cras", need 5th letter (h vs s)
-    ['crank',  'crape',  'crash',   'crass',   'crave',   'crawl'],
-    // SHR — shriek/shrill/shrimp/shrine/shrink all share "shri", need 5th–6th
-    ['shrank', 'shriek', 'shrill',  'shrimp',  'shrine',  'shrink'],
-    // SPL — splash/splat/splay share "spla", need 5th; splint/split share "spli", need 5th
-    ['splash', 'splat',  'splay',   'spleen',  'splint',  'split'],
-    // THR — throb/throne/throng share "thro"; throne/throng share "thron", need 6th!
-    ['throb',  'throne', 'throng',  'through', 'throw',   'thrust'],
-];
 
 // ============================================
 // HELPERS
@@ -1167,30 +1085,29 @@ function tfClear() {
 }
 
 // ============================================
-// WORD SORT
+// NUMBER SORT
+//
+// The A → Z half moved to Wordquizzer. Best times keep their old key.
 // ============================================
 
 function wsLoadBestTime(difficulty) {
-    const stored = localStorage.getItem(`wordSortBest_${difficulty}`);
+    const stored = localStorage.getItem(`wordSortBest_numbers_${difficulty}`);
     return stored ? parseInt(stored, 10) : null;
 }
 
 function wsSaveBestTime(difficulty, seconds) {
-    localStorage.setItem(`wordSortBest_${difficulty}`, seconds.toString());
+    localStorage.setItem(`wordSortBest_numbers_${difficulty}`, seconds.toString());
 }
 
-function wsMenuKey() {
-    const type = document.querySelector('.ws-type-btn.active')?.dataset.type || 'letters';
-    const diff = document.querySelector('.ws-diff-btn.active')?.dataset.diff || 'easy';
-    return `${type}_${diff}`;
+function wsMenuDiff() {
+    return document.querySelector('.ws-diff-btn.active')?.dataset.diff || 'easy';
 }
 
 function initWordSortMenu() {
-    const best = wsLoadBestTime(wsMenuKey());
+    const diff = wsMenuDiff();
+    const best = wsLoadBestTime(diff);
     document.getElementById('ws-best-current').textContent = best !== null ? formatTime(best) : '--:--';
-    const type = document.querySelector('.ws-type-btn.active')?.dataset.type || 'letters';
-    const diff = document.querySelector('.ws-diff-btn.active')?.dataset.diff || 'easy';
-    document.getElementById('ws-best-label').textContent = `${type[0].toUpperCase()+type.slice(1)} / ${diff[0].toUpperCase()+diff.slice(1)} Best`;
+    document.getElementById('ws-best-label').textContent = `${diff[0].toUpperCase() + diff.slice(1)} Best`;
 }
 
 function generateNumberSet(diff) {
@@ -1206,36 +1123,16 @@ function generateNumberSet(diff) {
     return shuffleArray(numbers.map(String));
 }
 
-function wsPickWords(type, diff) {
-    if (type === 'numbers') {
-        return generateNumberSet(diff);
-    }
-    // Letters
-    if (diff === 'hard') {
-        const groupIndex = Math.floor(Math.random() * WS_WORDS_ADVANCED.length);
-        return shuffleArray(WS_WORDS_ADVANCED[groupIndex]);
-    }
-    const pool = diff === 'easy' ? WS_WORDS_BASIC : WS_WORDS_INTERMEDIATE;
-    return shuffleArray(pool).slice(0, 6);
-}
-
-function startWordSort(type, diff) {
+function startWordSort(diff) {
     if (state.wsTimerInterval) {
         clearInterval(state.wsTimerInterval);
         state.wsTimerInterval = null;
     }
-    state.wsDifficulty = `${type}_${diff}`;
-    state.wsType = type;
-    state.wsWords = wsPickWords(type, diff);
+    state.wsDifficulty = diff;
+    state.wsWords = generateNumberSet(diff);
 
-    document.getElementById('ws-diff-display').textContent = `${type.toUpperCase()} · ${diff.toUpperCase()}`;
+    document.getElementById('ws-diff-display').textContent = diff.toUpperCase();
     document.getElementById('ws-timer-display').textContent = '00:00';
-
-    const isNum = type === 'numbers';
-    document.querySelector('.ws-prompt').textContent = isNum ? 'Smallest → Largest' : 'Sort A → Z';
-    // Rail labels mark which end is which, so the sort direction is always clear.
-    document.getElementById('ws-scale-top').textContent    = isNum ? 'Smallest' : 'A';
-    document.getElementById('ws-scale-bottom').textContent = isNum ? 'Largest'  : 'Z';
 
     wsRenderBubbles(state.wsWords);
 
@@ -1263,10 +1160,7 @@ function wsRenderBubbles(words) {
 
 // The target order for whatever is currently on screen.
 function wsTargetOrder(current) {
-    if (state.wsType === 'numbers') {
-        return [...current].sort((a, b) => Number(a) - Number(b));  // smallest first
-    }
-    return [...current].sort((a, b) => a.localeCompare(b));
+    return [...current].sort((a, b) => Number(a) - Number(b));  // smallest first
 }
 
 // Silent correctness test — no .ws-wrong marking, for the auto-check on drop.
@@ -1310,7 +1204,7 @@ function wsEndGame() {
     document.getElementById('ws-final-time').textContent = formatTime(elapsed);
     document.getElementById('ws-best-time-results').textContent =
         isNewBest ? formatTime(elapsed) : formatTime(best);
-    document.getElementById('ws-final-diff').textContent = diff.replace('_', ' / ').toUpperCase();
+    document.getElementById('ws-final-diff').textContent = diff.toUpperCase();
     document.getElementById('ws-new-record-badge').classList.toggle('hidden', !isNewBest);
 
     showScreen('word-sort-results');
@@ -5062,16 +4956,6 @@ const appBoot = () => {
     // ---- Sorting ----
     const sortMenu = document.getElementById('word-sort-menu-screen');
 
-    sortMenu.querySelectorAll('.ws-type-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            sortMenu.querySelectorAll('.ws-type-btn').forEach(b => {
-                b.classList.toggle('active', b === btn);
-                b.className = b === btn ? 'btn btn-primary ws-type-btn active' : 'btn btn-secondary ws-type-btn';
-            });
-            initWordSortMenu();
-        });
-    });
-
     sortMenu.querySelectorAll('.ws-diff-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             sortMenu.querySelectorAll('.ws-diff-btn').forEach(b => {
@@ -5082,15 +4966,13 @@ const appBoot = () => {
     });
 
     document.getElementById('ws-start-btn').addEventListener('click', () => {
-        const type = sortMenu.querySelector('.ws-type-btn.active')?.dataset.type || 'letters';
-        const diff = sortMenu.querySelector('.ws-diff-btn.active')?.dataset.diff || 'easy';
-        startWordSort(type, diff);
+        startWordSort(wsMenuDiff());
     });
 
     document.getElementById('ws-check-btn').addEventListener('click', wsCheckOrder);
 
     document.getElementById('ws-play-again-btn').addEventListener('click', () => {
-        startWordSort(state.wsType, state.wsDifficulty.split('_')[1] || 'easy');
+        startWordSort(state.wsDifficulty);
     });
 
     document.getElementById('ws-menu-btn').addEventListener('click', () => {

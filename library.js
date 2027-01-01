@@ -1,10 +1,10 @@
 /*
  * The Learn browser.  Prefix: lb
  *
- * Three screens: subjects and their strands, one strand's ladder, and a node.
+ * Three screens: the strands, one strand's ladder, and a node.
  *
  * There are no grade levels anywhere in here, and that is the point. A learner
- * who is years ahead in fractions and behind in decoding has two positions, not
+ * who is years ahead in fractions and behind in measurement has two positions, not
  * one, and bucketing by grade would force a single wrong answer to "where are
  * you". Position is per-strand: a strand plus a rung.
  *
@@ -35,9 +35,6 @@
 
     // ---- screens ---------------------------------------------------------
     function lbRenderStrands() {
-        const groups = { math: [], english: [] };
-        CUR.strands().forEach((s) => { (groups[s.subject] || groups.math).push(s); });
-
         const due = prDue().filter((id) => CUR.isBuilt(id));
         const next = prNextUp(4);
 
@@ -62,28 +59,25 @@
                 }).join('') + '</div></div>';
         }
 
-        [['math', 'Maths'], ['english', 'English']].forEach(([key, label]) => {
-            if (!groups[key].length) return;
-            html += `<h2 class="lb-subject">${label}</h2><div class="lb-grid">`;
-            html += groups[key].map((s) => {
-                const p = prStrandProgress(s.strand);
-                const pct = p.built ? Math.round((p.proficient / p.built) * 100) : 0;
-                // Say both numbers. "0 of 3 ready" alone reads as though the
-                // strand only contains three things, when it may hold fifteen
-                // with the rest still on the backlog.
-                const more = s.count - p.built;
-                const sub = p.built
-                    ? `${p.proficient} of ${p.built} ready`
-                        + (more > 0 ? ` &middot; ${more} more to come` : '')
-                    : `${s.count} steps &middot; not built yet`;
-                return `<button class="lb-card${p.built ? '' : ' lb-card-empty'}" data-strand="${esc(s.strand)}">`
-                    + `<span class="lb-card-title">${esc(s.label)}</span>`
-                    + `<span class="lb-card-sub">${sub}</span>`
-                    + `<span class="lb-bar"><span class="lb-bar-fill" style="width:${pct}%"></span></span>`
-                    + '</button>';
-            }).join('');
-            html += '</div>';
-        });
+        html += '<div class="lb-grid">';
+        html += CUR.strands().map((s) => {
+            const p = prStrandProgress(s.strand);
+            const pct = p.built ? Math.round((p.proficient / p.built) * 100) : 0;
+            // Say both numbers. "0 of 3 ready" alone reads as though the
+            // strand only contains three things, when it may hold fifteen
+            // with the rest still on the backlog.
+            const more = s.count - p.built;
+            const sub = p.built
+                ? `${p.proficient} of ${p.built} ready`
+                    + (more > 0 ? ` &middot; ${more} more to come` : '')
+                : `${s.count} steps &middot; not built yet`;
+            return `<button class="lb-card${p.built ? '' : ' lb-card-empty'}" data-strand="${esc(s.strand)}">`
+                + `<span class="lb-card-title">${esc(s.label)}</span>`
+                + `<span class="lb-card-sub">${sub}</span>`
+                + `<span class="lb-bar"><span class="lb-bar-fill" style="width:${pct}%"></span></span>`
+                + '</button>';
+        }).join('');
+        html += '</div>';
 
         $('lb-strands-body').innerHTML = html;
     }
@@ -355,7 +349,7 @@
     /* ====================================================================
      * SECTION BAR
      *
-     * Twenty-three activities do not fit on one row, least of all on a phone. A
+     * Twenty activities do not fit on one row, least of all on a phone. A
      * second level above the tab bar groups them, and the tab bar itself is
      * filtered rather than rebuilt — so the contract the two plug-ins rely on
      * (append a .tab-btn to #tab-bar and it works) is completely untouched.
@@ -367,7 +361,6 @@
     const SECTIONS = [
         ['learn', 'Learn'],
         ['maths', 'Maths'],
-        ['english', 'English'],
         ['tools', 'Tools'],
     ];
 
@@ -375,11 +368,9 @@
         learn: 'learn',
         flashcards: 'maths', 'make-ten': 'maths', 'ten-frame': 'maths', 'times-grid': 'maths',
         fractions: 'maths', money: 'maths', visualizer: 'maths', 'place-value': 'maths',
-        worksheets: 'maths',
+        worksheets: 'maths', sorting: 'maths',
         'geo-proofs': 'maths', polygons: 'maths', patterns: 'maths', clocks: 'maths',
         decimals: 'maths', mazes: 'maths', turret: 'maths', operations: 'maths',
-        sorting: 'english', 'la-vocab': 'english', 'la-cap': 'english', 'la-punct': 'english',
-        'la-subj': 'english', 'la-diag': 'english', sounds: 'english',
         ciphers: 'tools', sudoku: 'tools',
     };
 

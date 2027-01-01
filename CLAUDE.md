@@ -8,9 +8,18 @@ work-streams avoid conflicts *depends* on classic scripts sharing one global sco
 
 Two halves:
 
-- **Practice** — twenty-three bespoke activity modes. Detail in `docs/modes.md`.
+- **Practice** — twenty bespoke activity modes. Detail in `docs/modes.md`.
 - **Learn** — a curated proficiency graph, a generic assessment runner, and a
   mastery model. Detail in `docs/learn.md`.
+
+English moved to `danielslloyd/wordquizzer` on 2027-01-01. The Learn engine
+exists in both repos and was identical at the split: `curriculum.js item-draw.js
+item-gen-helpers.js item-types.js item-runner.js speech.js learn.css`. A fix to
+one of those usually belongs in the other repo too. They still hold the
+read-aloud and vowel-sound answer types only English uses; leave those in, so
+that a fix can be copied across whole. Saved English progress stays in the
+learner's `nq.progress.*` record: Wordquizzer copies it on its first visit, so
+never prune nodes this repo does not know.
 
 ## File layout
 
@@ -21,20 +30,16 @@ app.js             core: state, deck generation, speech, animation, quiz flow
 styles.css         core styles
 
 curriculum/PROFICIENCIES.md   the curated proficiency list — source of authority
-curriculum/nodes-*.js         the same list as data (201 nodes)
+curriculum/nodes-*.js         the same list as data (113 nodes)
 curriculum.js                 registry, seeded RNG, lazy pack loader (CUR)
 gen/                          item generators, lazily loaded; manifest.js is generated
-content/                      word and language banks
 item-draw.js item-types.js item-gen-helpers.js item-runner.js
 progress.js library.js learn.css storage.js
 speech.js                     THE page's one SpeechRecognition, claimed by token
-audio.js                      on-device vowel/sibilant analysis (no network)
 
 parser.js animator.js physics.js physics-worker.js   visualizer
-language-arts.js + .css       lazily loaded plug-in
 geometry-proofs.js + .css     lazily loaded plug-in
 polygons.js + .css            lazily loaded plug-in
-sounds.js + .css              lazily loaded plug-in (vowel sandbox over audio.js)
 patterns.js + .css            lazily loaded plug-in (number sequences)
 clocks.js + .css              lazily loaded plug-in (read/set/elapsed time)
 decimals.js + .css            lazily loaded plug-in (hundredths grid, compare, round)
@@ -117,10 +122,10 @@ Sprites remove themselves on `animationend`.
 
 `TAB_ENTRY`, `SCREEN_TAB`, `showScreen()`, body-level `#<name>-screen` divs
 inserted before `#sprite-layer`, and `#tab-bar` accepting appended `.tab-btn`
-children. Two external plug-ins depend on all of it. Build on top; do not change
+children. The plug-ins depend on all of it. Build on top; do not change
 the shape.
 
-A new self-contained mode follows `language-arts.js`: one IIFE that injects its
+A new self-contained mode follows `patterns.js`: one IIFE that injects its
 own stylesheet, screens and tab, registers into `TAB_ENTRY`/`SCREEN_TAB`, and
 touches no other file. Add it to `LAZY` in `boot.js` if it is large.
 
@@ -131,15 +136,14 @@ on any change to a local `.js` or `.css`. Do not add `<script>` tags to
 `index.html` — adding a file is a one-line append to an array in `boot.js`, which
 is also what stopped `index.html` being a merge-conflict hotspot.
 
-`language-arts.js`, `geometry-proofs.js`, `polygons.js`, `sounds.js` and
-`patterns.js` are fetched on first tab click, not at boot. Their tab buttons are created up front so the bar behaves identically;
+The files in `LAZY` are fetched on first tab click, not at boot. Their tab buttons are created up front so the bar behaves identically;
 each plug-in's `injectTab` skips a button that already exists.
 
 ## Prefix table
 
-Every module namespaces its globals. Taken: `ws tg tt fr mn pv pg py vs np viz la gp sb ck dc mz tr wp`
+Every module namespaces its globals. Taken: `ws tg tt fr mn pv pg py vs np viz gp sb ck dc mz tr wp`
 (activities), `cur ir lb pr st idr gen` (Learn), and `sp` (the shared
-recogniser) and `au` (on-device audio analysis). Pick a free one.
+recogniser) and, in Wordquizzer, `la vs au`. Pick a free one.
 
 ## Storage
 
@@ -343,16 +347,6 @@ migration copies rather than moves and nothing is ever deleted.
   a new one.
 - The options stay on screen but locked until the scene ends. Watch-again
   never re-locks them. Their order is fixed (+ − × ÷).
-
-### Sounds
-- The sandbox writes the same `voice.v1` anchors the Learn runner reads, so a
-  recalibration here fixes vowel items everywhere.
-- A **degenerate calibration is discarded, not saved** — three noises that are
-  not three different noises leave a space in which every later reading is
-  meaningless, and silently keeping it is worse than staying uncalibrated.
-- A frame that is silent or unvoiced **must not move the dot**. Its formant
-  estimate is not a quiet reading, it is a meaningless one, and letting it in
-  sends the dot to a corner every time the speaker breathes.
 
 ### Visualizer
 - **Canvas sizing** (`animator.js`) — camera aspect from the *container's* real

@@ -1,7 +1,7 @@
 /* ============================================================================
  * decimals.js — the Decimals tab. Prefix `dc`.
  *
- * Self-contained plug-in, same shape as language-arts.js / polygons.js /
+ * Self-contained plug-in, same shape as patterns.js / polygons.js /
  * patterns.js / clocks.js: one IIFE that injects its own stylesheet, screen and
  * tab, registers into TAB_ENTRY / SCREEN_TAB, and touches no other file.
  *

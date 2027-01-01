@@ -1,7 +1,7 @@
 /* ============================================================================
  * clocks.js — the Clocks tab: reading and setting an analogue clock.
  *
- * Self-contained plug-in, same shape as language-arts.js / polygons.js /
+ * Self-contained plug-in, same shape as patterns.js / polygons.js /
  * patterns.js: one IIFE that injects its own stylesheet, screen and tab,
  * registers into the global TAB_ENTRY / SCREEN_TAB, and touches no other file.
  * Prefix `ck`.

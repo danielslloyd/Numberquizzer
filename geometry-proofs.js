@@ -4,7 +4,7 @@
  * gamboge / black shapes on cream paper, and statements written with inline
  * coloured glyphs instead of letter labels.
  *
- * Same clean-merge design as language-arts.js: every line of this feature lives
+ * Clean-merge design: every line of this feature lives
  * in this file and geometry-proofs.css. It plugs into the host app by adding
  * keys to the global TAB_ENTRY / SCREEN_TAB objects from app.js and injecting
  * its own stylesheet, tab button, and screen <div> at load.

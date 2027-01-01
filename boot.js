@@ -26,7 +26,7 @@
 
     // Bump on ANY change to a local .js or .css file. This is the only version
     // number in the project — CLAUDE.md's per-file ?v=N rule is retired.
-    const ASSET_V = '107';
+    const ASSET_V = '108';
     window.ASSET_V = ASSET_V;
 
     // Order matters: storage and the curriculum registry come first so the node
@@ -36,19 +36,13 @@
         'storage.js',
         'curriculum.js',
         'curriculum/nodes-math.js',
-        'curriculum/nodes-english.js',
         'gen/manifest.js',      // which nodes are buildable, without fetching the packs
-        // Small (~12 KB) and shared by five packs, so eager beats five lazy
-        // fetches. Larger banks — reading passages especially — stay lazy.
-        'content/words-phonics.js',
-        'content/words-language.js',
         'parser.js',
         'physics.js',
         'animator.js',
         // The page's single SpeechRecognition. Must precede app.js, which claims
         // it for the flash-card quiz, and item-runner.js, which claims it too.
         'speech.js',
-        'audio.js',
         'app.js',
         // Learn. These come after app.js because they read TAB_ENTRY, SCREEN_TAB
         // and showScreen when they boot, and item-draw adapts app.js's renderers.
@@ -64,26 +58,12 @@
     // buttons are created up front and the file is fetched on first click.
     const LAZY = [
         {
-            file: 'language-arts.js',
-            tabs: [
-                ['la-vocab', 'Vocabulary'],
-                ['la-cap', 'Capitals'],
-                ['la-punct', 'Punctuation'],
-                ['la-subj', 'Subject/Verb'],
-                ['la-diag', 'Diagramming'],
-            ],
-        },
-        {
             file: 'geometry-proofs.js',
             tabs: [['geo-proofs', 'Proofs']],
         },
         {
             file: 'polygons.js',
             tabs: [['polygons', 'Polygons']],
-        },
-        {
-            file: 'sounds.js',
-            tabs: [['sounds', 'Sounds']],
         },
         {
             file: 'patterns.js',

@@ -1,7 +1,7 @@
 /* ============================================================================
  * mazes.js — the Mazes tab. Prefix `mz`.
  *
- * Self-contained plug-in, same shape as language-arts.js / patterns.js /
+ * Self-contained plug-in, same shape as polygons.js / patterns.js /
  * decimals.js: one IIFE that injects its own stylesheet, screen and tab,
  * registers into TAB_ENTRY / SCREEN_TAB, and touches no other file.
  *

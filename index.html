@@ -362,10 +362,6 @@
                 <span id="ws-best-label" class="ws-best-label">Best Time</span>
                 <span id="ws-best-current" class="ws-best-value">--:--</span>
             </div>
-            <div class="ws-type-btns ws-btn-group">
-                <button class="btn btn-primary ws-type-btn active" data-type="letters">Letters</button>
-                <button class="btn btn-secondary ws-type-btn" data-type="numbers">Numbers</button>
-            </div>
             <div class="ws-diff-btns ws-btn-group">
                 <button class="btn btn-primary ws-diff-btn active" data-diff="easy">Easy</button>
                 <button class="btn btn-secondary ws-diff-btn" data-diff="medium">Medium</button>
@@ -381,12 +377,12 @@
             <div id="ws-timer-display" class="timer-display">00:00</div>
         </div>
         <div class="ws-game-body">
-            <p class="ws-prompt">Sort A → Z</p>
+            <p class="ws-prompt">Smallest → Largest</p>
             <div class="ws-sort-area">
                 <div class="ws-scale" aria-hidden="true">
-                    <span class="ws-scale-end" id="ws-scale-top">A</span>
+                    <span class="ws-scale-end" id="ws-scale-top">Smallest</span>
                     <span class="ws-scale-line"></span>
-                    <span class="ws-scale-end" id="ws-scale-bottom">Z</span>
+                    <span class="ws-scale-end" id="ws-scale-bottom">Largest</span>
                 </div>
                 <div id="ws-word-list" class="ws-word-list"></div>
             </div>
@@ -981,6 +977,6 @@
 
     <!-- Every local script is listed in boot.js, which also owns the single
          cache-busting version. Do not add <script> tags here. -->
-    <script src="boot.js?v=107"></script>
+    <script src="boot.js?v=108"></script>
 </body>
 </html>

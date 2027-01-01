@@ -17,8 +17,8 @@ const BASE = process.env.SMOKE_URL || 'http://localhost:8765/index.html';
 
 const EAGER_TABS = ['flashcards', 'worksheets', 'sorting', 'ciphers', 'make-ten',
     'ten-frame', 'times-grid', 'fractions', 'money', 'visualizer', 'place-value', 'sudoku'];
-const LAZY_TABS = ['la-vocab', 'la-cap', 'la-punct', 'la-subj', 'la-diag', 'geo-proofs', 'polygons', 'sounds',
-    'patterns'];
+const LAZY_TABS = ['geo-proofs', 'polygons', 'patterns', 'clocks', 'decimals', 'mazes', 'turret',
+    'operations'];
 
 const results = [];
 function check(name, ok, detail) {
@@ -30,6 +30,8 @@ function check(name, ok, detail) {
     const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium/chrome-linux/chrome' })
         .catch(() => chromium.launch());
     const page = await browser.newPage();
+    // A missing element should fail its check, not stall the suite for 30s.
+    page.setDefaultTimeout(5000);
 
     const consoleErrors = [];
     const requested = [];
@@ -38,7 +40,7 @@ function check(name, ok, detail) {
     page.on('request', (r) => requested.push(r.url()));
 
     console.log('\nLoading ' + BASE + '\n');
-    await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.goto(BASE, { waitUntil: 'networkidle', timeout: 30000 });
     // TAB_ENTRY is a top-level `const` in app.js, so it lives in the global
     // lexical environment rather than on `window` — probe the bare name.
     await page.waitForFunction(() => typeof TAB_ENTRY !== 'undefined' && !!window.CUR, { timeout: 15000 });
@@ -46,16 +48,14 @@ function check(name, ok, detail) {
     // ---- lazy loading -------------------------------------------------
     const fetched = (name) => requested.some((u) => u.includes(name));
     check('geometry-proofs.js not fetched at boot', !fetched('geometry-proofs.js'));
-    check('language-arts.js not fetched at boot', !fetched('language-arts.js'));
     check('polygons.js not fetched at boot', !fetched('polygons.js'));
-    check('sounds.js not fetched at boot', !fetched('sounds.js'));
     check('patterns.js not fetched at boot', !fetched('patterns.js'));
     check('app.js fetched at boot', fetched('app.js'));
     check('nodes-math.js fetched at boot', fetched('nodes-math.js'));
 
     // ---- registry -----------------------------------------------------
     const curCount = await page.evaluate(() => (window.CUR ? window.CUR.all().length : -1));
-    check('curriculum registry populated (201 nodes)', curCount === 201, 'got ' + curCount);
+    check('curriculum registry populated (113 nodes)', curCount === 113, 'got ' + curCount);
 
     const ladderOk = await page.evaluate(() => {
         const l = window.CUR.ladder('frac');
@@ -78,14 +78,14 @@ function check(name, ok, detail) {
 
     // ---- tab bar ------------------------------------------------------
     const tabs = await page.$$eval('#tab-bar .tab-btn', (els) => els.map((e) => e.dataset.tab));
-    check('all 22 tabs present', tabs.length === 22, 'got ' + tabs.length + ': ' + tabs.join(','));
+    check('all 21 tabs present', tabs.length === 21, 'got ' + tabs.length + ': ' + tabs.join(','));
     check('no duplicate tab buttons', new Set(tabs).size === tabs.length);
     check('lazy tabs in place', LAZY_TABS.every((t) => tabs.includes(t)));
 
     // ---- section bar groups the tabs -----------------------------------
     const sections = await page.$$eval('.section-btn', (els) => els.map((e) => e.dataset.section));
-    check('section bar has four sections',
-        JSON.stringify(sections) === JSON.stringify(['learn', 'maths', 'english', 'tools']),
+    check('section bar has three sections',
+        JSON.stringify(sections) === JSON.stringify(['learn', 'maths', 'tools']),
         JSON.stringify(sections));
     check('app opens on Maths',
         await page.evaluate(() => (document.querySelector('.screen.active') || {}).id === 'home-screen'
@@ -107,7 +107,7 @@ function check(name, ok, detail) {
         return out;
     });
     const covered = Object.keys(coverage).reduce((n, k) => n + coverage[k].length, 0);
-    check('every tab belongs to a section', covered === 22, JSON.stringify(coverage));
+    check('every tab belongs to a section', covered === 21, JSON.stringify(coverage));
 
     // ---- every eager tab opens and highlights --------------------------
     for (const tab of EAGER_TABS) {
@@ -131,6 +131,26 @@ function check(name, ok, detail) {
             JSON.stringify(state));
     }
 
+    // ---- Sorting is numbers only ----------------------------------------
+    await page.evaluate(() => lbApplySection('maths'));
+    await page.click('#tab-bar .tab-btn[data-tab="sorting"]');
+    const sort = await page.evaluate(() => {
+        const errs = [];
+        ['easy', 'medium', 'hard'].forEach((d) => {
+            document.querySelector(`.ws-diff-btn[data-diff="${d}"]`).click();
+            document.getElementById('ws-start-btn').click();
+            const list = document.getElementById('ws-word-list');
+            const want = [...list.children].map((b) => b.dataset.word).sort((a, b) => a - b);
+            if (want.some((w) => !/^-?\d+$/.test(w))) errs.push(d + ': not numbers');
+            want.forEach((w) => list.appendChild(list.querySelector(`[data-word="${w}"]`)));
+            document.getElementById('ws-check-btn').click();
+            if (document.querySelector('.screen.active').id !== 'word-sort-results-screen') errs.push(d + ': sorted order not accepted');
+            if (!localStorage.getItem('wordSortBest_numbers_' + d)) errs.push(d + ': best time not saved');
+        });
+        return errs;
+    });
+    check('sorting: three levels of numbers play through', sort.length === 0, sort.join(' | '));
+
     // ---- lazy tab actually loads on click ------------------------------
     await page.evaluate((t) => lbApplySection(window.ACTIVITY_SECTION[t] || 'tools'), 'geo-proofs');
     await page.waitForTimeout(60);
@@ -147,19 +167,8 @@ function check(name, ok, detail) {
     }));
     check('proofs screen opened after lazy load', gpState.screen === 'geo-proofs-screen', JSON.stringify(gpState));
     check('proofs tab highlighted', gpState.highlighted);
-    check('lazy load did not duplicate the tab', gpState.gpTabs === 1 && gpState.tabCount === 22,
+    check('lazy load did not duplicate the tab', gpState.gpTabs === 1 && gpState.tabCount === 21,
         JSON.stringify(gpState));
-
-    await page.evaluate((t) => lbApplySection(window.ACTIVITY_SECTION[t] || 'tools'), 'la-vocab');
-    await page.waitForTimeout(60);
-    await page.click('#tab-bar .tab-btn[data-tab="la-vocab"]');
-    await page.waitForTimeout(800);
-    const laState = await page.evaluate(() => ({
-        screen: (document.querySelector('.screen.active') || {}).id,
-        tabCount: document.querySelectorAll('#tab-bar .tab-btn').length,
-    }));
-    check('language-arts lazy load works', laState.screen === 'la-vocab-screen', JSON.stringify(laState));
-    check('language-arts did not duplicate tabs', laState.tabCount === 22, JSON.stringify(laState));
 
     // ---- Fractions: three modes, three tiers ---------------------------
     // Round generation is the part with no visible failure mode: a compare pair
@@ -351,7 +360,7 @@ function check(name, ok, detail) {
     });
     check('polygons screen opened after lazy load',
         pyState.state.screen === 'polygons-screen' && pyState.state.highlighted, JSON.stringify(pyState.state));
-    check('polygons lazy load did not duplicate the tab', pyState.state.tabCount === 22, JSON.stringify(pyState.state));
+    check('polygons lazy load did not duplicate the tab', pyState.state.tabCount === 21, JSON.stringify(pyState.state));
     check('polygons: drawing and quiz are mathematically sound',
         pyState.errs.length === 0, pyState.errs.join(' | '));
 
@@ -445,127 +454,6 @@ function check(name, ok, detail) {
     check('place value: the count-up settles and releases the button',
         pvCascade.words === 'one thousand' && /Count up/.test(pvCascade.btn || ''),
         JSON.stringify({ words: pvCascade.words, btn: pvCascade.btn }));
-
-    // ---- Sounds: the vowel sandbox --------------------------------------
-    await page.evaluate(() => lbApplySection('english'));
-    await page.waitForTimeout(60);
-    await page.click('#tab-bar .tab-btn[data-tab="sounds"]');
-    await page.waitForFunction(() => !!window.__VS && !!document.getElementById('vs-plot'), { timeout: 15000 })
-        .catch(() => {});
-    await page.waitForTimeout(300);
-    check('sounds.js fetched on click', fetched('sounds.js'));
-
-    const vsState = await page.evaluate(() => {
-        const V = window.__VS, S = V.state, errs = [];
-        const frame = (f1, f2, o) => Object.assign(
-            { rms: 0.05, f0: 200, voiced: true, f1: f1, f2: f2, centroid: 3000 }, o || {});
-
-        // Smoothing: 0 is raw, 100 is heavy, and it only ever gets smoother.
-        const alphas = [0, 25, 50, 75, 100].map((n) => { S.smoothing = n; return V.vsAlpha(); });
-        if (Math.abs(alphas[0] - 1) > 1e-9) errs.push('smoothing 0 is not raw');
-        if (alphas[4] > 0.05) errs.push('smoothing 100 is not heavy');
-        for (let i = 1; i < alphas.length; i++) if (alphas[i] >= alphas[i - 1]) errs.push('alpha is not monotonic');
-
-        S.smoothing = 0; S.pt = null; S.trail.length = 0;
-        const want = auNormalise(300, 2300, S.anchors);
-        const raw = V.vsPush(frame(300, 2300));
-        if (Math.abs(raw.x - want.x) > 1e-9) errs.push('unsmoothed dot did not land on the reading');
-
-        S.smoothing = 100; S.pt = { x: 0, y: 0 }; S.trail.length = 0;
-        const one = V.vsPush(frame(300, 2300));
-        if (Math.hypot(one.x, one.y) > Math.hypot(want.x, want.y) * 0.1) errs.push('heavy smoothing jumped');
-        for (let i = 0; i < 400; i++) V.vsPush(frame(300, 2300));
-        if (Math.hypot(S.pt.x - want.x, S.pt.y - want.y) > 0.01) errs.push('smoothed dot never converged');
-
-        // A frame with no vowel in it is meaningless, not quiet — it must not
-        // move the dot, or the dot bolts for a corner on every breath.
-        const held = Object.assign({}, S.pt);
-        [frame(300, 2300, { voiced: false }), frame(300, 2300, { rms: 0.001 }),
-            frame(0, 2300), frame(300, 0), null].forEach((f) => {
-            if (V.vsPush(f) !== null) errs.push('a frame with no vowel moved the dot');
-        });
-        if (Math.abs(S.pt.x - held.x) > 1e-9) errs.push('the dot drifted on a dead frame');
-
-        for (let i = 0; i < 500; i++) V.vsPush(frame(400 + (i % 40), 1900));
-        if (S.trail.length > 45) errs.push('the trail grows without bound');
-
-        // Calibration, end to end.
-        if (typeof stRemove === 'function') stRemove('voice.v1');
-        window.irVoiceAnchors = null;
-        S.anchors = null;
-        S.on = false;
-        V.vsCalibrateStart();
-        if (S.mode === 'calibrating') errs.push('calibration started with the microphone off');
-
-        S.on = true;
-        V.vsCalibrateStart();
-        const SAY = { i: frame(300, 2300), a: frame(750, 1100), u: frame(320, 850) };
-        const order = [];
-        let guard = 0;
-        while (S.mode === 'calibrating' && guard++ < 300) {
-            const key = auCalibrationSteps[S.cal.step].key;
-            if (order[order.length - 1] !== key) order.push(key);
-            V.vsCalibrateFrame(SAY[key]);
-        }
-        if (order.join(',') !== 'i,a,u') errs.push('calibration steps ran out of order: ' + order.join(','));
-        if (!S.anchors) errs.push('calibration produced no anchors');
-        const saved = typeof stJSON === 'function' ? stJSON('voice.v1', null) : null;
-        if (!saved || !saved.i || !saved.a || !saved.u) errs.push('anchors were not persisted to voice.v1');
-        if (!window.irVoiceAnchors) errs.push('anchors were not published for the Learn runner');
-
-        // The same noise three times is a degenerate space. It must be refused,
-        // and it must not destroy anchors that already worked.
-        const good = JSON.stringify(S.anchors);
-        V.vsCalibrateStart();
-        guard = 0;
-        while (S.mode === 'calibrating' && guard++ < 300) V.vsCalibrateFrame(frame(500, 1500));
-        if (JSON.stringify(S.anchors) !== good) errs.push('a degenerate calibration overwrote good anchors');
-        if (JSON.stringify(stJSON('voice.v1', null)) !== good) errs.push('a degenerate calibration was saved');
-
-        // The plot: every vowel on the canvas, and the axes the right way round.
-        const cv = document.getElementById('vs-plot');
-        V.vsDraw();
-        const P = V.vsProject(cv);
-        const at = {};
-        (window.auVowels || []).forEach((v) => {
-            const t = auTarget(v.id);
-            at[v.id] = { x: P.x(t), y: P.y(t) };
-            if (at[v.id].x < 0 || at[v.id].x > cv.width || at[v.id].y < 0 || at[v.id].y > cv.height) {
-                errs.push(v.id + ' is plotted off the canvas');
-            }
-        });
-        if (!(at['long-e'].x > at['long-oo'].x)) errs.push('the front/back axis is reversed');
-        if (!(at['short-o'].y > at['long-e'].y)) errs.push('the close/open axis is reversed');
-
-        return { errs: Array.from(new Set(errs)), screen: (document.querySelector('.screen.active') || {}).id,
-            tabCount: document.querySelectorAll('#tab-bar .tab-btn').length };
-    });
-    check('sounds screen opened after lazy load', vsState.screen === 'sounds-screen', JSON.stringify(vsState));
-    check('sounds lazy load did not duplicate the tab', vsState.tabCount === 22, JSON.stringify(vsState));
-    check('sounds: smoothing, calibration and the vowel plot are sound',
-        vsState.errs.length === 0, vsState.errs.join(' | '));
-
-    // The microphone must not be left open against a screen nobody is on.
-    const vsMic = await page.evaluate(() => {
-        const V = window.__VS, S = V.state;
-        let stops = 0;
-        const realStop = window.auStop, realStart = window.auStart, realAvail = window.auAvailable;
-        window.auStop = () => { stops++; };
-        window.auAvailable = () => true;
-        window.auStart = () => Promise.resolve(true);
-        window.auFrame = () => ({ rms: 0.05, f0: 200, voiced: true, f1: 400, f2: 2000, centroid: 3000 });
-        V.vsMicOn();
-        return new Promise((resolve) => setTimeout(() => {
-            const wasOn = S.on;
-            document.querySelector('.tab-btn[data-tab="fractions"]').click();
-            V.vsLoop();
-            const out = { wasOn: wasOn, stillOn: S.on, stops: stops };
-            window.auStop = realStop; window.auStart = realStart; window.auAvailable = realAvail;
-            resolve(out);
-        }, 150));
-    });
-    check('sounds: the microphone closes when its tab is left',
-        vsMic.wasOn && !vsMic.stillOn && vsMic.stops > 0, JSON.stringify(vsMic));
 
     // ---- Patterns -------------------------------------------------------
     await page.evaluate(() => lbApplySection('maths'));
@@ -673,7 +561,7 @@ function check(name, ok, detail) {
     });
     check('patterns screen opened after lazy load',
         npState.state.screen === 'patterns-screen' && npState.state.highlighted, JSON.stringify(npState.state));
-    check('patterns lazy load did not duplicate the tab', npState.state.tabCount === 22, JSON.stringify(npState.state));
+    check('patterns lazy load did not duplicate the tab', npState.state.tabCount === 21, JSON.stringify(npState.state));
     check('patterns: every sequence has exactly one defensible answer',
         npState.errs.length === 0, npState.errs.slice(0, 4).join(' | '));
     check('patterns: easy is only counting on, harder tiers ask all three ways',
@@ -788,7 +676,7 @@ function check(name, ok, detail) {
         await page.evaluate(() => (document.querySelector('.screen.active') || {}).id === 'lb-strands-screen'));
 
     const strandCards = await page.$$eval('[data-strand]', (els) => els.map((e) => e.dataset.strand));
-    check('all 18 strands listed', strandCards.length === 18, 'got ' + strandCards.length);
+    check('all 9 strands listed', strandCards.length === 9, 'got ' + strandCards.length);
 
     await page.click('[data-strand="frac"]');
     await page.waitForTimeout(250);
@@ -896,8 +784,8 @@ function check(name, ok, detail) {
     check('40 instant correct answers do not reach proficient',
         mashed.lvl < 3 && mashed.sn === 0, JSON.stringify(mashed));
 
-    // ---- an English node, end to end, on a multiple-choice type ---------
-    await page.evaluate(() => { location.hash = '#/morph/morph.inferMeaning'; });
+    // ---- a node end to end, on a multiple-choice type ---------
+    await page.evaluate(() => { location.hash = '#/geom/geom.name2d'; });
     await page.waitForTimeout(250);
     await page.click('[data-act="check"]');
     await page.waitForFunction(() => document.querySelectorAll('.ir-choice').length > 0, { timeout: 10000 })
@@ -913,7 +801,7 @@ function check(name, ok, detail) {
             speakable: typeof idrSpeakable(item) === 'string' && idrSpeakable(item).length > 10,
         };
     });
-    check('English multiple-choice item renders its options', mcRun.choices >= 2, JSON.stringify(mcRun));
+    check('multiple-choice item renders its options', mcRun.choices >= 2, JSON.stringify(mcRun));
     check('item is speakable for a learner who cannot read it', mcRun.speakable);
 
     // Choosing the wrong option must mark wrong and reveal the right one, since
@@ -1015,8 +903,8 @@ function check(name, ok, detail) {
     // Several nodes at once, of different item types, interleaved. This is the
     // path the Review button takes and nothing else in the suite covers it.
     const mixed = await page.evaluate(async () => {
-        const ids = ['frac.numberline', 'add.facts.within20', 'gram.comma',
-            'count.subitize.grouped', 'morph.prefix.common'];
+        const ids = ['frac.numberline', 'add.facts.within20', 'geom.name2d',
+            'count.subitize.grouped', 'pv.round'];
         await new Promise((resolve) => {
             irStart({ nodeIds: ids, count: 15, mode: 'review', onDone: resolve });
             // Answer everything correctly, as fast as the runner allows.
@@ -1032,6 +920,13 @@ function check(name, ok, detail) {
                     if (btn) btn.click();
                 } else if (item.type === 'multi') {
                     item.answer.forEach((i) => host.querySelectorAll('.ir-choice')[i].click());
+                    document.getElementById('ir-submit').click();
+                } else if (item.type === 'tap-token') {
+                    item.answer.forEach((i) => host.querySelector(`.ir-tok[data-i="${i}"], .ir-slot[data-i="${i}"]`).click());
+                    document.getElementById('ir-submit').click();
+                } else if (item.type === 'match') {
+                    item.answer.forEach((p) => ['left', 'right'].forEach((side, k) =>
+                        host.querySelector(`.ir-match-item.is-${side}[data-i="${p[k]}"]`).click()));
                     document.getElementById('ir-submit').click();
                 } else if (item.type === 'fraction') {
                     host.querySelector('.ir-frac-num').value = item.answer.num;
@@ -1280,260 +1175,6 @@ function check(name, ok, detail) {
     check('hurrying past a correct answer does not cut short the next explanation',
         gradedWrong && afterRace.idx === beforeRace && /ir-fb-wrong/.test(afterRace.fb),
         JSON.stringify({ beforeRace, gradedWrong, afterRace }));
-
-    // ---- read aloud ------------------------------------------------------
-    // Headless Chromium has SpeechRecognition but no speech service behind it,
-    // so it hears nothing — which is exactly the path worth testing, because
-    // "the microphone heard nothing" is the outcome the whole design turns on.
-    // A silence must record nothing, lengthen the run to make up for the
-    // question it failed to ask, and eventually give up on the microphone.
-    // The flash-card results screen is showing, and hash routing deliberately
-    // only drives navigation from inside Learn — so enter Learn the way a
-    // learner would, then let it route.
-    await page.evaluate(() => { location.hash = '#/phon/phon.cvc'; TAB_ENTRY.learn(); });
-    await page.waitForSelector('[data-act="read"]', { timeout: 5000 }).catch(() => {});
-    check('a decoding node offers to be read aloud',
-        await page.evaluate(() => !!document.querySelector('[data-act="read"]')),
-        await page.evaluate(() => JSON.stringify({
-            screen: (document.querySelector('.screen.active') || {}).id,
-            hash: location.hash,
-            sp: typeof spSupported === 'function' && spSupported(),
-        })));
-    check('and says where the audio goes',
-        await page.evaluate(() => /speech recognition/i.test(
-            (document.querySelector('.lb-mic-note') || {}).textContent || '')));
-
-    // Driven with a fixed seed rather than by clicking the button, because the
-    // assertions below depend on how many read-aloud items the run contains and
-    // an unseeded draw makes that a coin toss — a test that sometimes checks
-    // three things and sometimes one is not checking anything reliably.
-    await page.evaluate(() => irStart({
-        nodeIds: ['phon.cvc'], count: 10, mode: 'assess', mic: true, seed: 20260729,
-    }));
-    await page.waitForFunction(() => window.__IR.items.length > 0, { timeout: 10000 }).catch(() => {});
-
-    const micRun = await page.evaluate(() => ({
-        speech: window.__IR.items.filter((i) => i.type === 'speech').length,
-        reserve: window.__IR.reserve.length,
-        mic: window.__IR.mic,
-    }));
-    check('a read-aloud run actually contains read-aloud items',
-        micRun.speech > 0 && micRun.mic, JSON.stringify(micRun));
-    check('and carries spare tap items for the ones it cannot hear',
-        micRun.reserve > 0, JSON.stringify(micRun));
-    check('the run holds the microphone', await page.evaluate(() => spActive() !== null));
-
-    // What happens when something IS heard — the two outcomes a silence cannot
-    // reach. There is no speech service here, so deliver the transcript through
-    // the same callback a real result arrives on.
-    const toSpeechItem = async () => {
-        for (let i = 0; i < 12; i++) {
-            const t = await page.evaluate(() =>
-                (window.__IR.items[window.__IR.idx] || {}).type);
-            if (t === 'speech') return true;
-            await page.evaluate(() => { window.__IR.idx++; });
-            await page.evaluate(() => { window.__IR.idx--; });
-            await page.evaluate(() => { const S = window.__IR; S.locked = true; });
-            await page.evaluate(() => { document.getElementById('ir-next').click(); });
-            await page.waitForTimeout(120);
-        }
-        return false;
-    };
-
-    check('found a read-aloud item to drive', await toSpeechItem());
-
-    const misread = await page.evaluate(() => {
-        const before = JSON.stringify(prGet('phon.cvc'));
-        window.__SP.feed('elephant');
-        return { before: before, fb: document.getElementById('ir-feedback').textContent,
-                 status: document.querySelector('.ir-speech-msg').textContent };
-    });
-    check('a different word does not end the item — it may yet be corrected',
-        misread.fb === '' && /elephant/.test(misread.status), JSON.stringify(misread));
-
-    await page.click('#ir-response-host [data-act="skip"]');
-    await page.waitForTimeout(250);
-    const misreadOut = await page.evaluate(() => ({
-        fb: document.getElementById('ir-feedback').className,
-        detail: document.getElementById('ir-feedback').textContent,
-        stats: JSON.stringify(prGet('phon.cvc')),
-    }));
-    check('but a clear misread is scored, unlike a silence',
-        /ir-fb-wrong/.test(misreadOut.fb) && misreadOut.stats !== misread.before,
-        JSON.stringify(misreadOut));
-    check('and it says what it heard',
-        /elephant/.test(misreadOut.detail), misreadOut.detail);
-
-    await page.evaluate(() => { document.getElementById('ir-next').click(); });
-    await page.waitForTimeout(150);
-    check('found a second read-aloud item', await toSpeechItem());
-
-    const heardRight = await page.evaluate(() => {
-        const want = String(window.__IR.items[window.__IR.idx].answer);
-        const before = JSON.stringify(prGet('phon.cvc'));
-        window.__SP.feed(want);
-        return { want: want, before: before };
-    });
-    await page.waitForTimeout(250);
-    const readOutcome = await page.evaluate(() => ({
-        fb: document.getElementById('ir-feedback').className,
-        stats: JSON.stringify(prGet('phon.cvc')),
-    }));
-    check('reading the word correctly is heard and marked right',
-        /ir-fb-correct/.test(readOutcome.fb), JSON.stringify(readOutcome));
-    check('and it is recorded, unlike a silence',
-        readOutcome.stats !== heardRight.before,
-        heardRight.before + ' -> ' + readOutcome.stats);
-
-    // Back to a fresh run for the silence walk, so the record above does not
-    // muddle the "records nothing" comparison.
-    await page.evaluate(() => irStart({
-        nodeIds: ['phon.cvc'], count: 10, mode: 'assess', mic: true, seed: 20260729,
-    }));
-    await page.waitForFunction(() => window.__IR.items.length > 0, { timeout: 10000 }).catch(() => {});
-
-    // Walk the whole run, answering tap items and pressing "Move on" for every
-    // read-aloud one, until the microphone has been given up on.
-    let unheardSeen = 0;
-    let recordedAcrossSilences = true;
-    for (let i = 0; i < 24; i++) {
-        const st = await page.evaluate(() => ({
-            done: (document.querySelector('.screen.active') || {}).id === 'ir-results-screen',
-            type: (window.__IR.items[window.__IR.idx] || {}).type,
-            len: window.__IR.items.length,
-            stats: JSON.stringify(prGet('phon.cvc')),
-        }));
-        if (st.done) break;
-
-        if (st.type === 'speech') {
-            await page.click('#ir-response-host [data-act="skip"]');
-            await page.waitForTimeout(150);
-            unheardSeen++;
-
-            const after = await page.evaluate(() => ({
-                len: window.__IR.items.length,
-                fb: document.getElementById('ir-feedback').textContent,
-                stats: JSON.stringify(prGet('phon.cvc')),
-            }));
-            check(`silence ${unheardSeen}: the run grows to keep asking as many questions`,
-                after.len === st.len + 1, JSON.stringify({ was: st.len, now: after.len }));
-            check(`silence ${unheardSeen}: says so rather than marking it wrong`,
-                /didn't hear/i.test(after.fb), after.fb);
-            if (after.stats !== st.stats) recordedAcrossSilences = false;
-        } else {
-            // Answer it correctly, pausing past the anti-mash floor.
-            await page.evaluate(() => {
-                const S = window.__IR;
-                const item = S.items[S.idx];
-                const input = document.querySelector('#ir-response-host .ir-input');
-                if (input) { input.value = String(item.answer); return; }
-                const choice = document.querySelector(
-                    `#ir-response-host .ir-choice[data-choice="${item.answer}"]`);
-                if (choice) choice.classList.add('selected');
-            });
-            await page.waitForTimeout(450);
-            await page.click('#ir-submit').catch(() => {});
-            await page.waitForTimeout(200);
-        }
-
-        const nextBtn = await page.$('#ir-next:not(.hidden)');
-        if (nextBtn) await nextBtn.click().catch(() => {});
-        await page.waitForTimeout(150);
-        if (unheardSeen >= 3) break;
-    }
-
-    const afterMic = await page.evaluate(() => ({
-        mic: window.__IR.mic,
-        speechLeft: window.__IR.items.slice(window.__IR.idx).filter((i) => i.type === 'speech').length,
-    }));
-    check('the run reached three silences', unheardSeen === 3, 'saw ' + unheardSeen);
-    check('a silence records nothing at all against the node', recordedAcrossSilences);
-    check('three silences and it stops asking for the microphone',
-        !afterMic.mic && afterMic.speechLeft === 0,
-        JSON.stringify(Object.assign({ unheardSeen: unheardSeen }, afterMic)));
-
-    await page.evaluate(() => { const b = document.getElementById('ir-quit'); if (b) b.click(); });
-    await page.waitForTimeout(200);
-    check('leaving the runner gives the microphone back',
-        await page.evaluate(() => spActive() === null));
-
-    // ---- making the sound ------------------------------------------------
-    // This container has no /dev/snd at all, so getUserMedia fails outright —
-    // which is the one thing worth testing here and cannot be tested anywhere a
-    // microphone exists. A child on a device with no working microphone must
-    // get a sentence, not a dead screen and a run that will not advance.
-    const dspInBrowser = await page.evaluate(() => {
-        // Synthesise /ah/ at a child's pitch and run it through the same code
-        // that would see a microphone frame. audio.js uses Float64Array and a
-        // hand-rolled FFT, so "it worked in Node" is not the same claim.
-        const SR = 48000, n = 24000, out = new Float32Array(n);
-        const period = SR / 300; let next = 0, seed = 12345;
-        const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-        for (let i = 0; i < n; i++) if (i >= next) { out[i] = 1; next += period * (1 + 0.02 * (rnd() - 0.5)); }
-        let prev = 0;
-        for (let i = 0; i < n; i++) { prev = out[i] + 0.97 * prev; out[i] = prev * 0.02; }
-        [[1058, 60], [1580, 90], [4200, 120], [5200, 150]].forEach(([F, bw]) => {
-            const r = Math.exp(-Math.PI * bw / SR), th = 2 * Math.PI * F / SR;
-            const a1 = 2 * r * Math.cos(th), a2 = -r * r, g = (1 - 2 * r * Math.cos(th) + r * r);
-            let y1 = 0, y2 = 0;
-            for (let i = 0; i < n; i++) { const y = g * out[i] + a1 * y1 + a2 * y2; y2 = y1; y1 = y; out[i] = y; }
-        });
-        let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(out[i]));
-        for (let i = 0; i < n; i++) out[i] /= pk * 1.2;
-        const a = auAnalyse(out.subarray(11000, 13048), SR);
-        return { f0: Math.round(a.f0), f1: Math.round(a.f1), f2: Math.round(a.f2), voiced: a.voiced };
-    });
-    check('the vowel analysis gives the same answers in a browser as in node',
-        Math.abs(dspInBrowser.f0 - 300) < 12 && Math.abs(dspInBrowser.f1 - 1058) < 120
-            && Math.abs(dspInBrowser.f2 - 1580) < 200 && dspInBrowser.voiced,
-        JSON.stringify(dspInBrowser));
-
-    const micGone = await page.evaluate(async () => {
-        let err = null;
-        try { await auStart(); } catch (e) { err = e.name; }
-        return { err: err, running: auRunning(), frame: auFrame() };
-    });
-    check('with no microphone at all, opening it fails cleanly rather than throwing',
-        micGone.err === 'NotFoundError' && !micGone.running && micGone.frame === null,
-        JSON.stringify(micGone));
-
-    await page.evaluate(() => { location.hash = '#/phon/phon.shortVowels'; TAB_ENTRY.learn(); });
-    await page.waitForTimeout(300);
-    check('a vowel-sound node offers to be spoken into',
-        await page.evaluate(() => !!document.querySelector('[data-act="make"]')));
-    check('and says the audio stays on the device',
-        await page.evaluate(() => /never leaves this device/i.test(
-            (document.querySelector('.lb-mic-note') || {}).textContent || '')));
-
-    await page.evaluate(() => irStart({
-        nodeIds: ['phon.shortVowels'], count: 6, mode: 'assess', sound: true, seed: 3,
-    }));
-    await page.waitForFunction(() => window.__IR.items.length > 0, { timeout: 10000 }).catch(() => {});
-    const soundRun = await page.evaluate(() => ({
-        sound: window.__IR.items.filter((i) => i.type === 'sound').length,
-        reserve: window.__IR.reserve.length,
-    }));
-    check('a sound run contains sound items and spare tap ones',
-        soundRun.sound > 0 && soundRun.reserve > 0, JSON.stringify(soundRun));
-
-    await page.waitForFunction(() => document.querySelector('.ir-sound'), { timeout: 5000 })
-        .catch(() => {});
-    await page.waitForTimeout(400);
-    const soundUi = await page.evaluate(() => ({
-        canvas: !!document.querySelector('.ir-sound-space'),
-        msg: (document.querySelector('.ir-sound .ir-speech-msg') || {}).textContent || '',
-    }));
-    check('the sound mirror explains itself instead of hanging when the microphone fails',
-        soundUi.canvas && /did not open/i.test(soundUi.msg), JSON.stringify(soundUi));
-
-    const beforeSound = await page.evaluate(() => JSON.stringify(prGet('phon.shortVowels')));
-    await page.click('.ir-sound [data-act="skip"]');
-    await page.waitForTimeout(250);
-    check('and a run with no microphone records nothing against the node',
-        await page.evaluate((b) => JSON.stringify(prGet('phon.shortVowels')) === b, beforeSound));
-
-    await page.evaluate(() => { const b = document.getElementById('ir-quit'); if (b) b.click(); });
-    await page.waitForTimeout(150);
 
     // ---- saying a number -------------------------------------------------
     // A different contract from reading aloud, and the difference is the point:

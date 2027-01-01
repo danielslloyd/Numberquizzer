@@ -2,7 +2,7 @@
  * polygons.js — the Polygons tab: a regular-polygon drawing board and a
  * multiple-choice quiz over polygon properties.
  *
- * Self-contained plug-in, same shape as language-arts.js: one IIFE that injects
+ * Self-contained plug-in, same shape as patterns.js: one IIFE that injects
  * its own stylesheet, screen and tab, registers into the global TAB_ENTRY /
  * SCREEN_TAB, and touches no other file. Everything is namespaced `py`.
  *
