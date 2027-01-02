@@ -17,7 +17,7 @@ item-types.js                 response types + GRADERS
 item-runner.js                the assessment screen
 speech.js                     the page's one SpeechRecognition (prefix sp)
 progress.js                   mastery and review scheduling
-library.js                    the ladder browser + section bar
+library.js                    the ladder browser + Learn tab
 storage.js                    shared localStorage helper
 ```
 

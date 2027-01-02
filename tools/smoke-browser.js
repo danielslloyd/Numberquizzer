@@ -82,39 +82,18 @@ function check(name, ok, detail) {
     check('no duplicate tab buttons', new Set(tabs).size === tabs.length);
     check('lazy tabs in place', LAZY_TABS.every((t) => tabs.includes(t)));
 
-    // ---- section bar groups the tabs -----------------------------------
-    const sections = await page.$$eval('.section-btn', (els) => els.map((e) => e.dataset.section));
-    check('section bar has three sections',
-        JSON.stringify(sections) === JSON.stringify(['learn', 'maths', 'tools']),
-        JSON.stringify(sections));
-    check('app opens on Maths',
-        await page.evaluate(() => (document.querySelector('.screen.active') || {}).id === 'home-screen'
-            && document.querySelector('.section-btn.active').dataset.section === 'maths'));
-    check('Learn hides the activity row entirely',
-        await page.evaluate(() => {
-            lbApplySection('learn', { enter: true });
-            return document.getElementById('tab-bar').classList.contains('hidden');
-        }));
-
-    // Every tab must be reachable through exactly one section, and an unlisted
-    // tab must still land somewhere rather than vanishing.
-    const coverage = await page.evaluate(() => {
-        const out = {};
-        document.querySelectorAll('#tab-bar .tab-btn').forEach((b) => {
-            const s = window.ACTIVITY_SECTION[b.dataset.tab] || 'tools';
-            (out[s] = out[s] || []).push(b.dataset.tab);
-        });
-        return out;
-    });
-    const covered = Object.keys(coverage).reduce((n, k) => n + coverage[k].length, 0);
-    check('every tab belongs to a section', covered === 21, JSON.stringify(coverage));
+    // ---- one row: every tab on show, nothing above it -------------------
+    const row = await page.evaluate(() => ({
+        screen: (document.querySelector('.screen.active') || {}).id,
+        active: [...document.querySelectorAll('.tab-btn.active')].map((b) => b.dataset.tab).join(),
+        hidden: [...document.querySelectorAll('#tab-bar .tab-btn')].filter((b) => !b.offsetWidth).length,
+        top: document.getElementById('tab-bar').getBoundingClientRect().top,
+    }));
+    check('app opens on Flash Cards', row.screen === 'home-screen' && row.active === 'flashcards', JSON.stringify(row));
+    check('one tab row at the top, with every tab on show', row.hidden === 0 && row.top === 0, JSON.stringify(row));
 
     // ---- every eager tab opens and highlights --------------------------
     for (const tab of EAGER_TABS) {
-        // Select the tab's section first — the row is filtered now, so a tab
-        // outside the active section is genuinely not on screen.
-        await page.evaluate((t) => lbApplySection(window.ACTIVITY_SECTION[t] || 'tools'), tab);
-        await page.waitForTimeout(60);
         await page.click(`#tab-bar .tab-btn[data-tab="${tab}"]`);
         await page.waitForTimeout(120);
         const state = await page.evaluate((t) => {
@@ -132,7 +111,6 @@ function check(name, ok, detail) {
     }
 
     // ---- Sorting is numbers only ----------------------------------------
-    await page.evaluate(() => lbApplySection('maths'));
     await page.click('#tab-bar .tab-btn[data-tab="sorting"]');
     const sort = await page.evaluate(() => {
         const errs = [];
@@ -152,8 +130,6 @@ function check(name, ok, detail) {
     check('sorting: three levels of numbers play through', sort.length === 0, sort.join(' | '));
 
     // ---- lazy tab actually loads on click ------------------------------
-    await page.evaluate((t) => lbApplySection(window.ACTIVITY_SECTION[t] || 'tools'), 'geo-proofs');
-    await page.waitForTimeout(60);
     await page.click('#tab-bar .tab-btn[data-tab="geo-proofs"]');
     await page.waitForFunction(() => !!document.getElementById('geo-proofs-screen'), { timeout: 15000 })
         .catch(() => {});
@@ -174,8 +150,6 @@ function check(name, ok, detail) {
     // Round generation is the part with no visible failure mode: a compare pair
     // that is secretly equal, or a simplify source already in lowest terms,
     // looks like a working screen and is an unanswerable question.
-    await page.evaluate(() => lbApplySection('maths'));
-    await page.waitForTimeout(60);
     await page.click('#tab-bar .tab-btn[data-tab="fractions"]');
     await page.waitForTimeout(150);
 
@@ -267,8 +241,6 @@ function check(name, ok, detail) {
         frUI.labelSize >= 36, 'got ' + frUI.labelSize + 'px');
 
     // ---- Polygons ------------------------------------------------------
-    await page.evaluate(() => lbApplySection('maths'));
-    await page.waitForTimeout(60);
     await page.click('#tab-bar .tab-btn[data-tab="polygons"]');
     await page.waitForFunction(() => !!window.__PY && !!document.getElementById('py-draw-stage'), { timeout: 15000 })
         .catch(() => {});
@@ -368,8 +340,6 @@ function check(name, ok, detail) {
     // The carry is the whole point and it is pure model: ten pieces in a place
     // become one in the next. Driven directly rather than by waiting out 999
     // real steps, and seeded at 999 so the triple cascade is exercised too.
-    await page.evaluate(() => lbApplySection('maths'));
-    await page.waitForTimeout(60);
     await page.click('#tab-bar .tab-btn[data-tab="place-value"]');
     await page.waitForTimeout(150);
 
@@ -456,8 +426,6 @@ function check(name, ok, detail) {
         JSON.stringify({ words: pvCascade.words, btn: pvCascade.btn }));
 
     // ---- Patterns -------------------------------------------------------
-    await page.evaluate(() => lbApplySection('maths'));
-    await page.waitForTimeout(60);
     await page.click('#tab-bar .tab-btn[data-tab="patterns"]');
     await page.waitForFunction(() => !!window.__NP && !!document.getElementById('np-seq'), { timeout: 15000 })
         .catch(() => {});
@@ -593,8 +561,6 @@ function check(name, ok, detail) {
     check('patterns: answering scores once and reveals the pattern', npPlay.length === 0, npPlay.join(' | '));
 
     // ---- Mazes ----------------------------------------------------------
-    await page.evaluate(() => lbApplySection('maths', { enter: true }));
-    await page.waitForTimeout(60);
     await page.click('#tab-bar .tab-btn[data-tab="mazes"]');
     await page.waitForFunction(() => !!window.__MZ && !!document.querySelector('.mz-cell'), { timeout: 15000 })
         .catch(() => {});
@@ -670,7 +636,7 @@ function check(name, ok, detail) {
         mzPlay.length === 0, mzPlay.join(' | '));
 
     // ---- Learn: browse a ladder and run an assessment -------------------
-    await page.evaluate(() => lbApplySection('learn', { enter: true }));
+    await page.click('#tab-bar .tab-btn[data-tab="learn"]');
     await page.waitForTimeout(250);
     check('Learn tab opens the strand list',
         await page.evaluate(() => (document.querySelector('.screen.active') || {}).id === 'lb-strands-screen'));
@@ -1010,16 +976,14 @@ function check(name, ok, detail) {
             overflow.doc <= overflow.win + 1, JSON.stringify(overflow));
     }
 
-    // Both nav rows must wrap rather than push the page wide.
-    await page.evaluate(() => lbApplySection('maths'));
-    await page.waitForTimeout(150);
+    // The tab row must scroll inside itself rather than push the page wide.
     const navFit = await page.evaluate(() => ({
         doc: document.documentElement.scrollWidth,
         win: window.innerWidth,
-        sectionH: document.getElementById('section-bar').getBoundingClientRect().height,
+        rowH: document.getElementById('tab-bar').getBoundingClientRect().height,
     }));
-    check('375px: both nav rows wrap without widening the page',
-        navFit.doc <= navFit.win + 1 && navFit.sectionH > 0, JSON.stringify(navFit));
+    check('375px: the tab row fits without widening the page',
+        navFit.doc <= navFit.win + 1 && navFit.rowH > 0, JSON.stringify(navFit));
 
     await page.setViewportSize({ width: 1280, height: 900 });
 

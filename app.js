@@ -4898,9 +4898,8 @@ const appBoot = () => {
         settingsPanel.addEventListener('click', (e) => e.stopPropagation());
         document.addEventListener('click', () => settingsPanel.classList.add('hidden'));
 
-        // The burger is fixed, but what it must clear is not: the section bar
-        // above the tabs scrolls away and the tab bar is sticky, so the tabs'
-        // bottom edge moves. A constant offset sat on top of the tab row —
+        // The burger is fixed, but what it must clear is not: the tabs'
+        // bottom edge moves with the row's height. A constant offset sat on top of the tab row —
         // and on a phone, where the row runs off the right edge, it covered
         // a tab outright.
         const widget = document.getElementById('settings-widget');
@@ -4910,8 +4909,8 @@ const appBoot = () => {
         };
         window.addEventListener('scroll', placeBurger, { passive: true });
         window.addEventListener('resize', placeBurger);
-        // The section bar is inserted above the tabs later, by library.js.
-        // body has min-height: 100vh, so its size need not change when that
+        // boot.js puts a message above the tabs if a file fails to load. body
+        // has min-height: 100vh, so its size need not change when that
         // happens — watch for the insertion itself instead.
         new MutationObserver(placeBurger).observe(document.body, { childList: true });
         placeBurger();
